@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "30-All",
-    "slug": "thirty-all",
+    "slug": "thirty-all-mobile",
+    "owner": "qrono",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -53,7 +54,10 @@
       "typedRoutes": false
     },
     "extra": {
-      "apiUrl": "https://thirtyall.app"
+      "apiUrl": "https://thirtyall.app",
+      "eas": {
+        "projectId": "37f5fb67-46d9-49d1-ad93-7a36952a9ca3"
+      }
     }
   }
 }
