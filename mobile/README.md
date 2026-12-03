@@ -24,7 +24,7 @@ Admins tap **Admin** on their profile to open the web admin dashboard.
 Builds run in the cloud on Expo (EAS Build), started from GitHub Actions.
 
 **One-time setup**
-1. On expo.dev, open your account settings → **Access tokens** → create a token.
+1. On expo.dev, open the **qrono** organization settings → **Access tokens** and create a token for a robot user (for example `github-actions`).
 2. On GitHub, open this repo's **Settings → Secrets and variables → Actions → New repository secret**. Name it `EXPO_TOKEN` and paste the token.
 
 **Each build**
@@ -32,7 +32,7 @@ Builds run in the cloud on Expo (EAS Build), started from GitHub Actions.
 2. Pick the phone (`android`, `ios` or `all`) and the build type (`preview` for an install link to test with, `production` for the app stores).
 3. The run takes about a minute to start the build. Its log ends with a link to the build on expo.dev, where you'll find the install link when it finishes (usually 10 to 20 minutes).
 
-The first run creates the `thirty-all` project on your Expo account. For Android, Expo also creates the app's signing key automatically.
+Builds go to the **Thirty All Mobile** project (`thirty-all-mobile`) on the `qrono` Expo account; the project ID and owner are set in `app.json`. On the first Android build, Expo creates the app's signing key automatically.
 
 **iPhone** builds need a paid Apple Developer account, and the first one has to be run once interactively (`npx eas-cli@latest build --platform ios` from a computer) so Expo can sign in to Apple and create the certificates. After that, the GitHub workflow can build iPhone versions too.
 

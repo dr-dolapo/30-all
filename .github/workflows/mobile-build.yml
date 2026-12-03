@@ -1,6 +1,7 @@
 # Builds the 30-All phone app (mobile/) in the cloud with Expo (EAS Build).
 # Run it from GitHub: Actions → Mobile build → Run workflow.
-# Needs one repository secret: EXPO_TOKEN (an access token from expo.dev).
+# Builds go to the "thirty-all-mobile" project on the "qrono" Expo account (set in mobile/app.json).
+# Needs one repository secret: EXPO_TOKEN (a robot access token from that account).
 name: Mobile build
 
 on:
@@ -56,10 +57,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      # Links mobile/ to the "thirty-all" project on your Expo account (created on the first run).
-      - name: Link the Expo project
-        run: eas init --non-interactive --force
 
       - name: Start the build
         run: eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --non-interactive --no-wait
