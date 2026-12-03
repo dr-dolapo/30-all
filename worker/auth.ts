@@ -15,17 +15,30 @@ const COOKIE = "sid";
 
 /* ---------- sessions ---------- */
 
-async function createSession(c: Ctx, userId: string) {
+/** The phone app sends `X-Client: mobile` and keeps its session token itself (no cookies). */
+const isMobile = (c: Ctx) => c.req.header("X-Client") === "mobile";
+
+/** Session token from the cookie (web) or an `Authorization: Bearer` header (phone app). */
+function sessionToken(c: Ctx): string | undefined {
+  const auth = c.req.header("Authorization");
+  if (auth?.startsWith("Bearer ")) return auth.slice(7).trim() || undefined;
+  return getCookie(c, COOKIE);
+}
+
+/** Starts a session. Returns `{ token }` for the phone app, which stores it securely; the web gets a cookie. */
+async function createSession(c: Ctx, userId: string): Promise<{ token?: string }> {
   const token = randomToken();
   await c.env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)")
     .bind(await sha256(token), userId, now() + SESSION_DAYS * 86400_000).run();
+  if (isMobile(c)) return { token };
   setCookie(c, COOKIE, token, {
     httpOnly: true, secure: new URL(c.req.url).protocol === "https:", sameSite: "Lax", path: "/", maxAge: SESSION_DAYS * 86400,
   });
+  return {};
 }
 
 export async function loadUser(c: Ctx): Promise<UserRow | null> {
-  const token = getCookie(c, COOKIE);
+  const token = sessionToken(c);
   if (!token) return null;
   const row = await c.env.DB.prepare(
     "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
@@ -127,8 +140,7 @@ auth.post("/verify", async (c) => {
   if (!u) throw bad("Request a new code");
   await checkCode(c.env, email, "verify", code);
   await c.env.DB.prepare("UPDATE users SET email_verified = 1 WHERE id = ?").bind(u.id).run();
-  await createSession(c, u.id);
-  return c.json({ ok: true });
+  return c.json({ ok: true, ...(await createSession(c, u.id)) });
 });
 
 auth.post("/resend", async (c) => {
@@ -154,12 +166,11 @@ auth.post("/login", async (c) => {
     return c.json({ needsVerification: true });
   }
   if (isAdminEmail(c.env, email) && !u.is_admin) await c.env.DB.prepare("UPDATE users SET is_admin = 1 WHERE id = ?").bind(u.id).run();
-  await createSession(c, u.id);
-  return c.json({ ok: true });
+  return c.json({ ok: true, ...(await createSession(c, u.id)) });
 });
 
 auth.post("/logout", async (c) => {
-  const token = getCookie(c, COOKIE);
+  const token = sessionToken(c);
   if (token) await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
   deleteCookie(c, COOKIE, { path: "/" });
   return c.json({ ok: true });
