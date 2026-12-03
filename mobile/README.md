@@ -19,14 +19,22 @@ Admins tap **Admin** on their profile to open the web admin dashboard.
 - Score rules, player IDs, reference lists, avatars and leaderboard maths come straight from `../shared`, so the app and API always agree.
 - The phone app signs in with a token instead of a cookie: it sends `X-Client: mobile`, gets `{ token }` back from `/api/auth/login` and `/api/auth/verify`, keeps it in the phone's secure storage, and sends `Authorization: Bearer <token>`. This needs the matching change in `worker/auth.ts` to be deployed.
 
-## Trying it on your phone (no local setup)
+## Building it from GitHub (no local setup)
 
-Builds run in the cloud with EAS. You need a free Expo account.
+Builds run in the cloud on Expo (EAS Build), started from GitHub Actions.
 
-- **Android:** `npx eas-cli@latest build --profile preview --platform android` gives an APK link you can open on the phone.
-- **iPhone:** `npx eas-cli@latest build --profile preview --platform ios` needs an Apple Developer account; the build is installed through a link for registered devices. For the App Store use `--profile production`, then `eas submit`.
+**One-time setup**
+1. On expo.dev, open your account settings → **Access tokens** → create a token.
+2. On GitHub, open this repo's **Settings → Secrets and variables → Actions → New repository secret**. Name it `EXPO_TOKEN` and paste the token.
 
-EAS can also build automatically from GitHub (expo.dev → your project → GitHub → connect `dr-dolapo/30-all`, base directory `mobile`).
+**Each build**
+1. Go to **Actions → Mobile build → Run workflow**.
+2. Pick the phone (`android`, `ios` or `all`) and the build type (`preview` for an install link to test with, `production` for the app stores).
+3. The run takes about a minute to start the build. Its log ends with a link to the build on expo.dev, where you'll find the install link when it finishes (usually 10 to 20 minutes).
+
+The first run creates the `thirty-all` project on your Expo account. For Android, Expo also creates the app's signing key automatically.
+
+**iPhone** builds need a paid Apple Developer account, and the first one has to be run once interactively (`npx eas-cli@latest build --platform ios` from a computer) so Expo can sign in to Apple and create the certificates. After that, the GitHub workflow can build iPhone versions too.
 
 ## Working on it
 
