@@ -4,6 +4,14 @@
     "slug": "thirty-all-mobile",
     "owner": "qrono",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/37f5fb67-46d9-49d1-ad93-7a36952a9ca3",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
