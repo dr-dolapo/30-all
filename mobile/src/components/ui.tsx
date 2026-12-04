@@ -1,10 +1,10 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { CaretLeft, X } from "phosphor-react-native";
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
-  View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  ActivityIndicator, Animated, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
+  useWindowDimensions, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
@@ -174,22 +174,39 @@ export function Avatar({ u, size = 40, ring }: { u: Pick<PublicUser, "avatar" | 
 
 /* ---------- sheets, dialogs, toasts ---------- */
 
+/** Height of the on-screen keyboard (0 when hidden). Measured directly, because inside a sheet (a Modal)
+ *  Android doesn't resize the screen for the keyboard, so it would cover the sheet's fields and results. */
+export function useKeyboardHeight() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) => setH(e.endCoordinates.height));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setH(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return h;
+}
+
 export function Sheet({ title, onClose, children, scroll = true, right }: { title: string; onClose: () => void; children: ReactNode; scroll?: boolean; right?: ReactNode }) {
-  const bottom = useSafeAreaInsets().bottom;
+  const insets = useSafeAreaInsets();
+  const kb = useKeyboardHeight();
+  const winH = useWindowDimensions().height;
+  // with the keyboard up, the sheet sits on top of it and its list shrinks to the space that's left
+  const listMax = kb ? Math.max(160, winH - kb - insets.top - 150) : 620;
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1 }}>
         <Pressable style={s.sheetBg} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[s.sheet, { paddingBottom: bottom + 18 }]}>
+        <View style={[s.sheet, { paddingBottom: (kb ? 12 : insets.bottom + 18), marginBottom: kb }]}>
           <View style={s.grabber} />
           <Row style={{ marginBottom: 10 }}>
             <T style={s.sheetT}>{title}</T>
             {right}
             <Pressable hitSlop={10} onPress={onClose} accessibilityLabel="Close" style={s.xbtn}><X size={18} weight="bold" color={C.ink} /></Pressable>
           </Row>
-          {scroll ? <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 620 }}>{children}</ScrollView> : children}
+          {scroll ? <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: listMax }}>{children}</ScrollView> : children}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

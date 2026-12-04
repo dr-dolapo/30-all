@@ -37,6 +37,15 @@ Builds go to the **Thirty All Mobile** project (`thirty-all-mobile`) on the `qro
 
 **iPhone** builds need a paid Apple Developer account, and the first one has to be run once interactively (`npx eas-cli@latest build --platform ios` from a computer) so Expo can sign in to Apple and create the certificates. After that, the GitHub workflow can build iPhone versions too.
 
+## Over-the-air updates (no new install)
+
+The app uses EAS Update: changes to the app's own code (screens, text, logic) can reach installed apps without a new build.
+
+- **Send an update:** **Actions → Mobile update → Run workflow**. Pick the channel (`preview` for builds installed from an install link, `production` for app store builds) and describe the change.
+- **On the phone:** the app checks when it opens or comes back to the front, downloads the update, and shows **"A new version of 30-All is ready · Restart"**. Ignore it and the update applies the next time the app is reopened.
+- **When you need a new build instead** (Actions → Mobile build): after adding or upgrading anything native, such as a new Expo module, an `app.json` plugin or permission, or a new SDK. The app's runtime version is a *fingerprint* of its native code, so an update is only sent to builds it's compatible with. Nothing breaks if you forget; the phones just won't get that update until they have the new build.
+- Builds made before EAS Update was added can't receive updates. Everyone needs to install one build made after it.
+
 ## Working on it
 
 ```bash

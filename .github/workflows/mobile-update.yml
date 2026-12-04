@@ -1,0 +1,61 @@
+# Sends the phone app's latest code to installed apps over the air (EAS Update), with no new build.
+# Run it from GitHub: Actions → Mobile update → Run workflow.
+# Only works for changes to the app's own code (screens, text, logic). A change to native parts
+# (a new Expo module, app.json plugins, the SDK version) needs a new build: Actions → Mobile build.
+# Uses the same EXPO_TOKEN secret as Mobile build.
+name: Mobile update
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Which builds get it: preview = the install-link builds, production = app store builds"
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
+      message:
+        description: What changed (shown on expo.dev)
+        type: string
+        required: true
+
+jobs:
+  update:
+    name: Publish the update
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check the Expo token is set
+        working-directory: .
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add your Expo access token as a repository secret named EXPO_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Expo and EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish the update
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: eas update --channel ${{ inputs.channel }} --environment ${{ inputs.channel }} --message "$MESSAGE" --non-interactive

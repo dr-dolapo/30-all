@@ -7,6 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UiProvider } from "@/components/ui";
+import { UpdateBanner } from "@/components/UpdateBanner";
 import { SessionProvider, useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
         <UiProvider>
           <StatusBar style="dark" />
           <Routes />
+          <UpdateBanner />
         </UiProvider>
       </SessionProvider>
     </SafeAreaProvider>
