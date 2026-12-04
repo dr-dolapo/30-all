@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { CaretLeft, Plus } from "phosphor-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FORMATS, type FormatKey } from "@shared/rules";
@@ -29,6 +29,8 @@ export default function LiveSetup() {
   const [otherFirst, setOtherFirst] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { api.get<CourtRef[]>("/ref/courts").then(setCourts).catch(() => {}); }, []);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const serveY = useRef(0);
 
   const isD = type === "doubles";
   const sideA = [people.a0, isD ? people.a1 : null].filter(Boolean) as PublicUser[];
@@ -39,6 +41,19 @@ export default function LiveSetup() {
   const otherSide = firstSide === "A" ? sideB : sideA;
   const ready = full && !!courtId && !!firstSide && (!isD || otherSide.some((p) => p.id === otherFirst));
   const courtOptions = [...(home ? [home] : []), ...courts.filter((c) => c.id !== home?.id)];
+
+  // New umpires may not know the next question is further down: once every player is picked, slide to
+  // "Who serves first?" (after the player sheet has closed), and in doubles on to the second server question.
+  useEffect(() => {
+    if (!full) return;
+    const t = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, serveY.current - 12), animated: true }), 400);
+    return () => clearTimeout(t);
+  }, [full]);
+  useEffect(() => {
+    if (!isD || !firstSide) return;
+    const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 150);
+    return () => clearTimeout(t);
+  }, [isD, firstSide]);
 
   const setSlot = (slot: Slot, u: PublicUser | null) => { setPeople({ ...people, [slot]: u }); setFirst(""); setOtherFirst(""); };
   const start = async () => {
@@ -88,7 +103,7 @@ export default function LiveSetup() {
         <Pressable hitSlop={12} onPress={() => router.back()} accessibilityLabel="Back"><CaretLeft size={24} weight="bold" color={D.text} /></Pressable>
         <T style={st.title} accessibilityRole="header">Umpire a match</T>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: bottom + 120 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: bottom + 120 }} keyboardShouldPersistTaps="handled">
         <T style={st.h2}>Match</T>
         <View style={st.row}>{choice("Singles", type === "singles", () => { setType("singles"); setFirst(""); setOtherFirst(""); }, true)}{choice("Doubles", type === "doubles", () => { setType("doubles"); setFirst(""); setOtherFirst(""); }, true)}</View>
 
@@ -105,14 +120,14 @@ export default function LiveSetup() {
         <T style={st.h2}>Side 2</T>
         <View style={{ gap: 8 }}>{slot("b0", isD ? "Side 2 · player 1" : "Side 2", "B")}{isD && slot("b1", "Side 2 · player 2", "B")}</View>
 
-        {full && <>
+        {full && <View onLayout={(e) => { serveY.current = e.nativeEvent.layout.y; }}>
           <T style={st.h2}>Who serves first?</T>
           <View style={{ gap: 8 }}>{all.map((p) => serverBtn(p, first === p.id, () => { setFirst(p.id); setOtherFirst(""); }, sideA.includes(p) ? "A" : "B"))}</View>
           {isD && firstSide && <>
             <T style={st.h2}>Who serves first for the other side?</T>
             <View style={{ gap: 8 }}>{otherSide.map((p) => serverBtn(p, otherFirst === p.id, () => setOtherFirst(p.id), firstSide === "A" ? "B" : "A"))}</View>
           </>}
-        </>}
+        </View>}
         <ErrorText msg={err} />
       </ScrollView>
       <View style={[st.foot, { paddingBottom: bottom + 14 }]}>
