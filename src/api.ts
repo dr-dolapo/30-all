@@ -9,7 +9,7 @@ export interface PublicUser {
 export interface CourtRef { id: string; name: string; area: string | null; status: string; role?: string; state?: string; address?: string | null; players?: number }
 export interface Racquet { brand: string; model: string; custom: boolean; primary: boolean }
 export interface Me extends PublicUser {
-  email: string; status: "onboarding" | "active" | "suspended"; isAdmin: boolean; gender: string | null; dob: string | null;
+  email: string; status: "onboarding" | "active" | "suspended"; isAdmin: boolean; isUmpire?: boolean; gender: string | null; dob: string | null;
   whatsapp: string | null; heightCm: number | null; heightUnit: "metric" | "imperial";
   courts: CourtRef[]; racquets: Racquet[]; unread: number; favourites: string[];
 }

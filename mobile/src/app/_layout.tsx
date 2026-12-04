@@ -26,6 +26,9 @@ function Routes() {
         <Stack.Screen name="player/[id]" />
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="welcome-done" options={{ animation: "fade" }} />
+        <Stack.Screen name="live/setup" options={{ contentStyle: { backgroundColor: "#0E0F11" } }} />
+        <Stack.Screen name="live/umpire/[id]" options={{ contentStyle: { backgroundColor: "#0E0F11" }, gestureEnabled: false }} />
+        <Stack.Screen name="live/watch/[id]" options={{ contentStyle: { backgroundColor: "#0E0F11" } }} />
       </Stack.Protected>
       {/* verified, still finishing sign-up */}
       <Stack.Protected guard={me?.status === "onboarding"}>

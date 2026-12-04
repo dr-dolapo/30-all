@@ -10,9 +10,10 @@ Everything a player does on the web, laid out for a phone:
 - **Onboarding:** about you, home court (or submit a new one), photo or avatar, then "You're in" with the player ID.
 - **Matches:** Me/All toggle, sliding date strip, calendar, the Love-Love empty state, pending scores to accept/reject/delete, and the 2-step **Add a score** sheet (singles/doubles, all 4 formats).
 - **Players:** this season's leaderboard opened on your row, search, player profiles with head-to-head and favourites.
+- **LIVE:** watch matches point by point (refreshes every 2 seconds). Umpires and admins can also umpire one: pick the court, format, players and first server, then score with two big buttons, take breaks with countdowns, and tap Save result to put it on the players' records. The scoring rules live in `../shared/live.ts`.
 - **Inbox:** notifications grouped by day. **Profile:** record, tennis days, "Finish your profile", edit profile.
 
-Admins tap **Admin** on their profile to open the web admin dashboard.
+Admins tap **Admin** on their profile to open the web admin dashboard, where they can also make a player an umpire.
 
 ## How it fits with the rest of the repo
 

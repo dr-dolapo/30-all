@@ -178,7 +178,7 @@ function ApprovedCourt({ c, others, onChanged }: { c: AdminCourt; others: AdminC
 
 interface AdminUser {
   id: string; pid: string; first: string; last: string; email: string; whatsapp: string | null; gender: string | null;
-  status: string; isAdmin: boolean; avatar: number; photoUrl: string | null;
+  status: string; isAdmin: boolean; isUmpire?: boolean; avatar: number; photoUrl: string | null;
   homeCourtId: string | null; homeCourtName: string | null; homeCourtStatus: string | null;
 }
 
@@ -217,8 +217,8 @@ export function HomeCourtSelect({ user, courts, onChanged }: {
   );
 }
 
-export function StatusPills({ u }: { u: { status: string; isAdmin: boolean } }) {
-  return <>{u.status === "suspended" && <span className="pill bad">Suspended</span>} {u.status === "onboarding" && <span className="pill pend">Signing up</span>} {u.isAdmin && <span className="pill o">Admin</span>}</>;
+export function StatusPills({ u }: { u: { status: string; isAdmin: boolean; isUmpire?: boolean } }) {
+  return <>{u.status === "suspended" && <span className="pill bad">Suspended</span>} {u.status === "onboarding" && <span className="pill pend">Signing up</span>} {u.isAdmin && <span className="pill o">Admin</span>} {!u.isAdmin && u.isUmpire && <span className="pill ok">Umpire</span>}</>;
 }
 
 function Users() {
@@ -256,7 +256,7 @@ function Users() {
 /* ---------- full player page for admins ---------- */
 
 interface AdminUserDetail {
-  id: string; pid: string; first: string; last: string; email: string; status: string; isAdmin: boolean;
+  id: string; pid: string; first: string; last: string; email: string; status: string; isAdmin: boolean; isUmpire?: boolean;
   gender: string | null; nationality: string | null; whatsapp: string | null; heightCm: number | null; heightUnit: string;
   hand: string | null; backhand: string | null; shot: string | null; avatar: number; photoUrl: string | null; createdAt: number;
   courts: CourtRef[]; racquets: Racquet[]; record: { played: number; won: number; lost: number; form: string[] };
@@ -375,6 +375,9 @@ export function AdminUserPage() {
           {isMe ? <p className="small">This is your own account. Another admin would need to change your access, suspend or delete it.</p> : (
             <div style={{ display: "grid", gap: 10 }}>
               <button className="btn ghost" onClick={() => patch({ isAdmin: !u.isAdmin }, u.isAdmin ? `${u.first} is no longer an admin.` : `${u.first} is now an admin.`)}>{u.isAdmin ? "Remove admin access" : "Make admin"}</button>
+              {u.isAdmin
+                ? <p className="small">Admins can always umpire LIVE matches.</p>
+                : <button className="btn ghost" onClick={() => patch({ isUmpire: !u.isUmpire }, u.isUmpire ? `${u.first} can no longer umpire LIVE matches.` : `${u.first} can now umpire LIVE matches.`)}>{u.isUmpire ? "Remove umpire" : "Make umpire"}</button>}
               {u.status !== "onboarding" && (
                 <button className="btn ghost" onClick={() => u.status === "suspended"
                   ? patch({ status: "active" }, `${u.first} can log in again.`)

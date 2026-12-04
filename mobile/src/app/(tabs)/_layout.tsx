@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Bell, TennisBall, User, UsersThree } from "phosphor-react-native";
+import { Bell, Broadcast, TennisBall, User, UsersThree } from "phosphor-react-native";
 import { PendingProvider, usePending } from "@/lib/pending";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
@@ -20,6 +20,9 @@ function TabsInner() {
         tabBarBadgeStyle: { backgroundColor: C.o, color: C.ink, fontFamily: F.bold, fontSize: 10 },
       }}>
       <Tabs.Screen name="matches" options={{ title: "Matches", tabBarIcon: icon(TennisBall), tabBarBadge: badge(toAnswer) }} />
+      {/* LIVE is dark (approved designs), so its tab bar goes dark while it's open */}
+      <Tabs.Screen name="live" options={{ title: "LIVE", tabBarIcon: icon(Broadcast), tabBarActiveTintColor: C.o, tabBarInactiveTintColor: "#8D8B88",
+        tabBarStyle: { backgroundColor: "#121316", borderTopColor: "#23242A" } }} />
       <Tabs.Screen name="players" options={{ title: "Players", tabBarIcon: icon(UsersThree) }} />
       <Tabs.Screen name="inbox" options={{ title: "Inbox", tabBarIcon: icon(Bell), tabBarBadge: badge(me?.unread) }} />
       <Tabs.Screen name="me" options={{ title: "Profile", tabBarIcon: icon(User) }} />
