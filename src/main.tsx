@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { LiveListPage, LiveWatchPage } from "./pages/Live";
 import { Admin, AdminUserPage } from "./pages/Admin";
 import { AdminMatchPage } from "./pages/AdminMatches";
 import { Forgot, Login, Signup, Verify, Welcome } from "./pages/Auth";
@@ -40,6 +41,8 @@ function App() {
         <Route path="/welcome-done" element={<Gate need="active"><Done /></Gate>} />
         <Route path="/matches" element={<Gate need="active"><Matches /></Gate>} />
         <Route path="/matches/new" element={<Navigate to="/matches" replace />} />
+        <Route path="/live" element={<Gate need="active"><LiveListPage /></Gate>} />
+        <Route path="/live/:id" element={<Gate need="active"><LiveWatchPage /></Gate>} />
         <Route path="/players" element={<Gate need="active"><Players /></Gate>} />
         <Route path="/players/:id" element={<Gate need="active"><Player /></Gate>} />
         <Route path="/inbox" element={<Gate need="active"><Inbox /></Gate>} />

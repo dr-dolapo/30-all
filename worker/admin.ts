@@ -135,28 +135,28 @@ admin.post("/courts/:id/merge", async (c) => {
 
 admin.get("/users", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.pid, u.first_name AS first, u.last_name AS last, u.email, u.whatsapp, u.gender, u.status, u.is_admin AS isAdmin,
+    `SELECT u.id, u.pid, u.first_name AS first, u.last_name AS last, u.email, u.whatsapp, u.gender, u.status, u.is_admin AS isAdmin, u.is_umpire AS isUmpire,
        u.photo_key, u.avatar, u.created_at AS createdAt, hc.id AS homeCourtId, hc.name AS homeCourtName, hc.status AS homeCourtStatus
      FROM users u
      LEFT JOIN user_courts uc ON uc.user_id = u.id AND uc.role = 'home'
      LEFT JOIN courts hc ON hc.id = uc.court_id
      WHERE u.status != 'deleted' ORDER BY u.first_name, u.last_name`,
   ).all<any>();
-  return c.json(results.map((r) => ({ ...r, isAdmin: !!r.isAdmin, photoUrl: photoUrl(r.photo_key), photo_key: undefined })));
+  return c.json(results.map((r) => ({ ...r, isAdmin: !!r.isAdmin, isUmpire: !!r.isUmpire, photoUrl: photoUrl(r.photo_key), photo_key: undefined })));
 });
 
 /** Full profile for the admin "Edit" page. Date of birth is left out: it's fetched separately when the admin reveals it. */
 admin.get("/users/:id", async (c) => {
   const id = c.req.param("id");
   const u = await c.env.DB.prepare(
-    `SELECT id, pid, first_name AS first, last_name AS last, email, status, is_admin AS isAdmin, gender, nationality, whatsapp,
+    `SELECT id, pid, first_name AS first, last_name AS last, email, status, is_admin AS isAdmin, is_umpire AS isUmpire, gender, nationality, whatsapp,
        height_cm AS heightCm, height_unit AS heightUnit, hand, backhand, fav_shot AS shot, avatar, photo_key, created_at AS createdAt
      FROM users WHERE id = ? AND status != 'deleted'`,
   ).bind(id).first<any>();
   if (!u) throw new HttpError(404, "Player not found");
   const [courts, racquets, rec] = await Promise.all([userCourts(c.env, id), userRacquets(c.env, id), recordFor(c.env, id)]);
   return c.json({
-    ...u, isAdmin: !!u.isAdmin, photoUrl: photoUrl(u.photo_key), photo_key: undefined,
+    ...u, isAdmin: !!u.isAdmin, isUmpire: !!u.isUmpire, photoUrl: photoUrl(u.photo_key), photo_key: undefined,
     courts, racquets, record: { played: rec.played, won: rec.won, lost: rec.lost, form: rec.form },
   });
 });
@@ -186,6 +186,10 @@ admin.patch("/users/:id", async (c) => {
   if (b.isAdmin !== undefined) {
     if (id === me.id && !b.isAdmin) throw bad("You can't remove your own admin access");
     await c.env.DB.prepare("UPDATE users SET is_admin = ? WHERE id = ?").bind(b.isAdmin ? 1 : 0, id).run();
+  }
+  if (b.isUmpire !== undefined) {
+    // admins can always umpire; this flag lets other players umpire LIVE matches
+    await c.env.DB.prepare("UPDATE users SET is_umpire = ? WHERE id = ?").bind(b.isUmpire ? 1 : 0, id).run();
   }
   return c.json({ ok: true });
 });

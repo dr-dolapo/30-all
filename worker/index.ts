@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { admin } from "./admin";
 import { auth } from "./auth";
 import { HttpError, type AppEnv, type Env } from "./lib";
+import { abandonStale, live } from "./live";
 import { expirePending, matches } from "./matches";
 import { profile } from "./profile";
 import { API_COMPAT, COMPAT_HEADER } from "../shared/version";
@@ -42,6 +43,7 @@ api.get("/public/stats", async (c) => {
 api.route("/auth", auth);
 api.route("/", profile);
 api.route("/", matches);
+api.route("/", live);
 api.route("/admin", admin);
 api.notFound((c) => c.json({ error: "Not found" }, 404));
 
@@ -53,5 +55,6 @@ export default {
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(expirePending(env, (p) => ctx.waitUntil(p)));
+    ctx.waitUntil(abandonStale(env));
   },
 } satisfies ExportedHandler<Env>;

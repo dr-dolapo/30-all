@@ -20,7 +20,7 @@ button{cursor:pointer;border:0;background:none}
 .top h1{font-size:18px;font-weight:700;flex:1}
 .top .back{font-size:22px;line-height:1;padding:2px 8px 2px 0}
 main{flex:1;padding:16px 16px 90px}
-.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:5}
 .nav button{padding:9px 0 11px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
 .nav button svg{width:22px;height:22px}
 .nav button.act{color:var(--o-text);font-weight:600}
@@ -886,3 +886,58 @@ button,[role="button"],.chip,.btn,.nav a,.dday{-webkit-user-select:none;user-sel
 .pl > .link{padding:8px 4px;flex:none}
 .f .opt{font-weight:400;color:var(--mute)}
 textarea.inp{resize:vertical;min-height:64px;line-height:1.45}
+
+/* ---------- LIVE (dark, approved designs) ---------- */
+.lv{background:#0E0F11;color:#F4F2EF;min-height:100vh;display:flex;flex-direction:column}
+.lv main{flex:1;display:flex;flex-direction:column;gap:16px}
+.lv .loading,.lv .spinner{color:#FF751F}
+.lv-sub{color:#A8A6A3;font-size:14px;margin:0}
+.lv-sub b{color:#F4F2EF}
+.lv-choices{display:grid;gap:12px}
+.lv-choice{display:flex;align-items:center;gap:16px;min-height:96px;border-radius:22px;border:1.5px solid #3A3B40;background:#1C1D21;color:#F4F2EF;padding:18px 22px;text-align:left;font:inherit}
+.lv-choice span{display:flex;flex-direction:column;gap:4px}
+.lv-choice b{font-size:21px;font-weight:800}
+.lv-choice small{font-size:14px;color:#A8A6A3}
+.lv-choice.watch{background:#FF751F;border-color:#FF751F;color:#141414;cursor:pointer}
+.lv-choice.watch small{color:#141414}
+.lv-o{color:#FF751F}
+.lv-h2{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#A8A6A3;margin:12px 0 0}
+.lv-empty{color:#A8A6A3}
+.lv-list{display:grid;gap:18px}
+.lv-card{display:grid;gap:8px;color:inherit;text-decoration:none}
+.lv-card:hover .lv-board{border-color:#4A4B52}
+.lv-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#A8A6A3}
+.lv-meta b{white-space:nowrap}
+.lv-meta b.on{color:#FF751F}
+.lv-board{color:#F4F2EF;border-radius:24px;overflow:hidden;background:#1A1B1F;border:1px solid #2A2B30;font-variant-numeric:tabular-nums}
+.lv-head{display:flex;align-items:center;height:34px;border-bottom:1px solid #2A2B30;font-size:11px;font-weight:800;letter-spacing:.12em;color:#8D8B88}
+.lv-board .lv-head span.lv-cell,.lv-board .lv-head span.lv-pts{font-size:11px;font-weight:800;background:none;color:#8D8B88}
+.lv-row{display:flex;align-items:stretch;height:104px}
+.lv-row+.lv-row{border-top:1px solid #2A2B30}
+.lv-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 6px 0 16px}
+.lv-first{font-size:12px;font-weight:700;color:#A8A6A3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-last{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-last.lost{color:#A8A6A3}
+.lv-ball{flex:none}
+.lv-cell{width:46px;display:grid;place-items:center;font-size:28px;font-weight:800}
+.lv-cell.cur{background:#26272C}
+.lv-cell.dim{color:#8D8B88;font-weight:700}
+.lv-pts{width:92px;display:grid;place-items:center;font-size:50px;font-weight:800;color:#141414}
+.lv-pts.a{background:#FF751F}.lv-pts.b{background:#F4F2EF}.lv-pts.none{background:#26272C}
+.lv-pts.win{font-size:24px}
+.lv-board.compact .lv-row{height:72px}
+.lv-board.compact .lv-last{font-size:17px}
+.lv-board.compact .lv-cell{width:36px;font-size:21px}
+.lv-board.compact .lv-pts{width:66px;font-size:34px}
+.lv-board.compact .lv-pts.win{font-size:17px}
+.lv-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lv-tile{background:#16171A;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.lv-tile small{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8D8B88}
+.lv-tile.now{background:#FF751F;color:#141414}
+.lv-tile.now small{color:#141414}
+.lv-time{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.lv-nowv{font-size:21px;font-weight:800;line-height:1.2}
+.lv-nowv.big{font-size:28px;font-variant-numeric:tabular-nums}
+.lv-badge{background:#FF751F;color:#141414;font-weight:800;font-size:12px;border-radius:8px;padding:5px 8px}
+.lv-final{color:#A8A6A3;font-weight:800;font-size:12px}
+@media (min-width:700px){.lv-choices{grid-template-columns:1fr 1fr}}

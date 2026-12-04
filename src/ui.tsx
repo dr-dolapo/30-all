@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { avatarSVG } from "../shared/avatars";
 import { FORMATS } from "../shared/rules";
 import { api, type Match, type Me, type PublicUser } from "./api";
-import { Bell, CaretLeft, CaretRight, TennisBall, User, UsersThree } from "./icons";
+import { Bell, Broadcast, CaretLeft, CaretRight, TennisBall, User, UsersThree } from "./icons";
 
 /* ---------- session context ---------- */
 
@@ -64,6 +64,7 @@ export function TopBar({ title, back, right, dark }: { title: ReactNode; back?: 
 
 const ICON = {
   matches: (on: boolean) => <TennisBall size={22} weight={on ? "fill" : "regular"} />,
+  live: (on: boolean) => <Broadcast size={22} weight={on ? "fill" : "regular"} />,
   players: (on: boolean) => <UsersThree size={22} weight={on ? "fill" : "regular"} />,
   inbox: (on: boolean) => <Bell size={22} weight={on ? "fill" : "regular"} />,
   me: (on: boolean) => <User size={22} weight={on ? "fill" : "regular"} />,
@@ -80,6 +81,7 @@ export function BottomNav({ pending = 0 }: { pending?: number }) {
     <nav className="nav">
       <div className="navbrand"><img src="/logo-black.png" alt="" /><b>30-All</b></div>
       {item("/matches", ICON.matches, "Matches", pending)}
+      {item("/live", ICON.live, "LIVE")}
       {item("/players", ICON.players, "Players")}
       {item("/inbox", ICON.inbox, "Inbox", me?.unread)}
       {item("/me", ICON.me, "Profile")}

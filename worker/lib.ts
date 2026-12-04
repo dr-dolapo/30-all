@@ -18,7 +18,7 @@ export interface Env {
 
 export interface UserRow {
   id: string; pid: string; first_name: string; last_name: string; email: string;
-  pass_hash: string; pass_salt: string; email_verified: number; status: string; is_admin: number;
+  pass_hash: string; pass_salt: string; email_verified: number; status: string; is_admin: number; is_umpire: number;
   gender: string | null; dob: string | null; nationality: string | null; whatsapp: string | null;
   height_cm: number | null; height_unit: string; hand: string | null; backhand: string | null;
   fav_shot: string | null; avatar: number; photo_key: string | null; created_at: number;

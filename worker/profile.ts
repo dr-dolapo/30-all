@@ -22,7 +22,7 @@ profile.get("/me", requireUser({ allowOnboarding: true }), async (c) => {
     c.env.DB.prepare("SELECT fav_id FROM favourites WHERE user_id = ?").bind(u.id).all<{ fav_id: string }>(),
   ]);
   return c.json({
-    ...publicUser(u), email: u.email, status: u.status, isAdmin: !!u.is_admin, gender: u.gender, dob: u.dob,
+    ...publicUser(u), email: u.email, status: u.status, isAdmin: !!u.is_admin, isUmpire: !!(u.is_admin || u.is_umpire), gender: u.gender, dob: u.dob,
     whatsapp: u.whatsapp, heightCm: u.height_cm, heightUnit: u.height_unit,
     courts, racquets, unread: unread?.n ?? 0, favourites: favs.results.map((f) => f.fav_id),
   });
