@@ -1,4 +1,6 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { CaretLeft } from "phosphor-react-native";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -15,6 +17,16 @@ export default function Watch() {
   const insets = useSafeAreaInsets();
   const { m, err } = useLiveMatch(id, 2000); // spectators see each point within about 2 seconds
   const now = useServerNow(m, 1000);
+
+  // keep the screen on while the match is live, so spectators don't have to keep tapping it;
+  // once it's finished (or they leave this screen) the phone sleeps as normal
+  const isLive = m?.status === "live";
+  useEffect(() => {
+    if (!isLive) return;
+    const tag = `watch-${id}`;
+    activateKeepAwakeAsync(tag).catch(() => {});
+    return () => { deactivateKeepAwake(tag).catch(() => {}); };
+  }, [isLive, id]);
 
   const header = (
     <View style={st.top}>
