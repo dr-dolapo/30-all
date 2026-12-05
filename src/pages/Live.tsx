@@ -35,6 +35,20 @@ function nowLine(m: LiveMatch): string {
   return s.played ? `${sideFirst(m, s.serverSide)} serving` : "First point coming up";
 }
 
+/** Keeps the screen on while `on` is true (Screen Wake Lock API). Browsers that don't support it just
+ *  behave as before. The browser drops the lock when the tab is hidden, so it's asked for again on return. */
+function useWakeLock(on: boolean) {
+  useEffect(() => {
+    const wl = (navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> } }).wakeLock;
+    if (!on || !wl) return;
+    let lock: { release(): Promise<void> } | null = null, gone = false;
+    const get = () => { if (document.visibilityState === "visible") wl.request("screen").then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
+    get();
+    document.addEventListener("visibilitychange", get);
+    return () => { gone = true; document.removeEventListener("visibilitychange", get); lock?.release().catch(() => {}); };
+  }, [on]);
+}
+
 /** Ticks every second, on the server's clock. */
 function useServerNow(m: LiveMatch | null) {
   const offset = useRef(0);
@@ -147,6 +161,7 @@ export function LiveWatchPage() {
     return () => clearInterval(t);
   }, [id]);
   const now = useServerNow(m);
+  useWakeLock(m?.status === "live"); // the screen stays on while the match is live
   if (!m) return <div className="lv"><TopBar title="LIVE" back="/live" dark /><main>{err ? <p className="lv-empty">{err}</p> : <Loading />}</main></div>;
 
   const s = m.score, br = m.status === "live" ? openBreak(m) : null;
