@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import type { Side } from "@shared/rules";
+import { BREAKS, clock, serveCourt } from "@shared/live";
+import { scoreLine, type Side } from "@shared/rules";
 import { sideFirst, sideLast, type LiveMatch } from "@/lib/live";
 import { C, F } from "@/lib/theme";
 import { T } from "./ui";
@@ -94,4 +95,91 @@ const st = StyleSheet.create({
   cellT: { color: D.text, fontFamily: F.heavy, fontVariant: ["tabular-nums"] },
   pts: { alignItems: "center", justifyContent: "center" },
   ptsT: { color: "#141414", fontFamily: F.heavy, fontVariant: ["tabular-nums"] },
+});
+
+/** S3: the court seen from above. Side 1 (orange) at the top, side 2 at the bottom, the green ball where
+ *  the next serve comes from, and the points (or a break countdown, or the result) on the net. */
+export function CourtView({ m, now, height }: { m: LiveMatch; now: number; height: number }) {
+  const s = m.score;
+  const live = m.status === "live" && !s.winner;
+  const br = live ? m.breaks.find((b) => b.end === null) ?? null : null;
+  const court = serveCourt(s);
+  // side 1 faces down the screen, so its right-hand (deuce) court is on the screen's left
+  const ballX = s.serverSide === "A" ? (court === "deuce" ? { left: "20%" as const } : { right: "20%" as const }) : (court === "deuce" ? { right: "20%" as const } : { left: "20%" as const });
+  const line = "#E9E7E4";
+
+  let overlay;
+  if (br) {
+    const plan = BREAKS[br.kind].seconds, elapsed = Math.max(0, now - br.start), left = plan ? plan * 1000 - elapsed : null;
+    overlay = (
+      <View style={[cv.pill, { backgroundColor: "#141414", paddingHorizontal: 20, paddingVertical: 10, alignItems: "center" }]}>
+        <T style={{ color: C.o, fontFamily: F.heavy, fontSize: 12, letterSpacing: 1.2 }}>{BREAKS[br.kind].label.toUpperCase()}</T>
+        <T style={{ color: D.text, fontFamily: F.heavy, fontSize: 40, fontVariant: ["tabular-nums"] }}>{left === null ? clock(elapsed) : left > 0 ? clock(left + 999) : "0:00"}</T>
+      </View>
+    );
+  } else if (!live) {
+    overlay = (
+      <View style={[cv.pill, { backgroundColor: "#141414", paddingHorizontal: 20, paddingVertical: 12, alignItems: "center", maxWidth: "92%" }]}>
+        <T style={{ color: C.o, fontFamily: F.heavy, fontSize: 12, letterSpacing: 1.2 }}>{s.winner ? "FINAL" : "MATCH ENDED"}</T>
+        {s.winner && <T style={{ color: D.text, fontFamily: F.heavy, fontSize: 22, textAlign: "center" }} numberOfLines={2}>{sideFirst(m, s.winner)} {(s.winner === "A" ? m.teamA : m.teamB).length > 1 ? "win" : "wins"}</T>}
+        {s.winner && <T style={{ color: D.mute, fontFamily: F.bold, fontSize: 16 }}>{scoreLine(s.sets, s.winner)}</T>}
+      </View>
+    );
+  } else {
+    overlay = (
+      <View style={[cv.pill, { flexDirection: "row" }]} accessible accessibilityLabel={`Points: ${sideFirst(m, "A")} ${s.labels[0]}, ${sideFirst(m, "B")} ${s.labels[1]}`}>
+        <T style={[cv.pts, { backgroundColor: C.o, color: "#141414" }]}>{s.labels[0]}</T>
+        <T style={[cv.pts, { backgroundColor: "#141414", color: D.text }]}>{s.labels[1]}</T>
+      </View>
+    );
+  }
+
+  const tag = (side: Side) => (
+    <View style={[cv.tagRow, side === "A" ? { top: "7%" } : { bottom: "7%" }]} pointerEvents="none">
+      <View style={[cv.tag, { backgroundColor: side === "A" ? C.o : D.light }]}>
+        <T style={cv.tagT} numberOfLines={1}>{sideFirst(m, side)}</T>
+        {live && s.serverSide === side && <TennisBall size={20} outline label={null} />}
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={[cv.grass, { height }]}>
+      <View style={[cv.court, { borderColor: line }]}>
+        <View style={[cv.half, { top: 0, backgroundColor: "rgba(255,117,31,.16)" }]} />
+        <View style={[cv.vline, { left: "12%", borderColor: line }]} />
+        <View style={[cv.vline, { right: "12%", borderColor: line }]} />
+        <View style={[cv.hline, { top: "23%", borderColor: line }]} />
+        <View style={[cv.hline, { bottom: "23%", borderColor: line }]} />
+        <View style={[cv.centre, { borderColor: line }]} />
+        <View style={cv.net} />
+        {tag("A")}
+        {tag("B")}
+        {live && !br && (
+          <View style={[cv.ball, ballX, s.serverSide === "A" ? { top: -13 } : { bottom: -13 }]}
+            accessible accessibilityLabel={`${sideFirst(m, s.serverSide)} serving from the ${court} court`}>
+            <TennisBall size={24} label={null} />
+          </View>
+        )}
+        <View style={cv.overlay} pointerEvents="none">{overlay}</View>
+      </View>
+    </View>
+  );
+}
+
+const cv = StyleSheet.create({
+  grass: { borderRadius: 26, backgroundColor: "#1B2A24", paddingVertical: 20, paddingHorizontal: 30 },
+  court: { flex: 1, borderWidth: 3, borderRadius: 2 },
+  half: { position: "absolute", left: 0, right: 0, height: "50%" },
+  vline: { position: "absolute", top: 0, bottom: 0, borderLeftWidth: 2 },
+  hline: { position: "absolute", left: "12%", right: "12%", borderTopWidth: 2 },
+  centre: { position: "absolute", left: "50%", top: "23%", bottom: "23%", borderLeftWidth: 2 },
+  net: { position: "absolute", left: -18, right: -18, top: "50%", height: 4, marginTop: -2, backgroundColor: "#F4F2EF" },
+  tagRow: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  tag: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, maxWidth: "86%" },
+  tagT: { color: "#141414", fontFamily: F.heavy, fontSize: 16, flexShrink: 1 },
+  ball: { position: "absolute", width: 24, height: 24, marginHorizontal: -12 },
+  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+  pill: { borderRadius: 20, overflow: "hidden", elevation: 8, shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 15, shadowOffset: { width: 0, height: 10 } },
+  pts: { fontFamily: F.heavy, fontSize: 60, lineHeight: 70, paddingHorizontal: 18, minWidth: 92, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

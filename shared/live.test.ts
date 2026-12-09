@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, liveScore, playingMs, serveOrder, type LiveSetup } from "./live";
+import { clock, liveScore, playingMs, serveCourt, serveOrder, type LiveSetup } from "./live";
 import { evalScore, type FormatKey } from "./rules";
 
 const singles = (format: FormatKey): LiveSetup => ({ format, teamA: ["a"], teamB: ["b"], serveOrder: ["a", "b"] });
@@ -105,6 +105,15 @@ describe("serving", () => {
   it("singles order starts with the chosen player", () => {
     expect(serveOrder(["a"], ["b"], "b")).toEqual(["b", "a"]);
     expect(serveOrder(["a"], ["b"], "x")).toBeNull();
+  });
+});
+
+describe("serve court", () => {
+  it("serves from the deuce court on even points, ad court on odd", () => {
+    expect(serveCourt(liveScore(singles("set6"), ""))).toBe("deuce");
+    expect(serveCourt(liveScore(singles("set6"), "A"))).toBe("ad");
+    expect(serveCourt(liveScore(singles("set6"), "AAABBB"))).toBe("deuce"); // deuce
+    expect(serveCourt(liveScore(singles("set6"), "AAABBBA"))).toBe("ad"); // advantage
   });
 });
 

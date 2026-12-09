@@ -1,20 +1,22 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { CaretLeft } from "phosphor-react-native";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BREAKS, clock } from "@shared/live";
-import { FORMATS, scoreLine } from "@shared/rules";
-import { D, LiveBoard } from "@/components/LiveBits";
-import { Loading, T } from "@/components/ui";
-import { nowLine, openBreak, playing, sideFirst, useLiveMatch, useServerNow } from "@/lib/live";
+import { clock } from "@shared/live";
+import { FORMATS, type Side } from "@shared/rules";
+import { CourtView, D, setColumns } from "@/components/LiveBits";
+import { fullName, Loading, T } from "@/components/ui";
+import { nowLine, playing, sideFirst, useLiveMatch, useServerNow, type LiveMatch } from "@/lib/live";
 import { C, F } from "@/lib/theme";
 
+/** Spectator view (design S3): the court from above, the games table and what's happening now. */
 export default function Watch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const winH = useWindowDimensions().height;
   const { m, err } = useLiveMatch(id, 2000); // spectators see each point within about 2 seconds
   const now = useServerNow(m, 1000);
 
@@ -28,55 +30,84 @@ export default function Watch() {
     return () => { deactivateKeepAwake(tag).catch(() => {}); };
   }, [isLive, id]);
 
-  const header = (
-    <View style={st.top}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/live"))} accessibilityLabel="Back" style={st.back}>
-        <CaretLeft size={22} weight="bold" color={D.text} />
-      </Pressable>
-      <T style={st.meta} numberOfLines={1}>{m ? `${m.court.name} · ${FORMATS[m.format].label}` : ""}</T>
-      {m && (m.status === "live"
-        ? <View style={st.liveBadge}><T style={st.liveT}>LIVE</T></View>
-        : <T style={{ color: D.mute, fontFamily: F.heavy, fontSize: 12 }}>{m.status === "finished" ? "FINAL" : "ENDED"}</T>)}
-    </View>
+  const back = (
+    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/live"))} accessibilityLabel="Back" style={st.back}>
+      <CaretLeft size={22} weight="bold" color={D.text} />
+    </Pressable>
   );
-  if (!m) return <View style={{ flex: 1, backgroundColor: D.bg, paddingTop: insets.top + 8, paddingHorizontal: 16 }}><StatusBar style="light" />{header}{err ? <T style={{ color: D.text, padding: 24, textAlign: "center" }}>{err}</T> : <Loading />}</View>;
-
-  const s = m.score, br = openBreak(m);
-  let nowCard = <T style={st.nowV}>{nowLine(m)}</T>;
-  if (br && m.status === "live") {
-    const plan = BREAKS[br.kind].seconds, elapsed = Math.max(0, now - br.start);
-    const left = plan ? plan * 1000 - elapsed : null;
-    nowCard = <><T style={st.nowV}>{BREAKS[br.kind].label}</T><T style={[st.nowV, { fontSize: 28 }]}>{left === null ? clock(elapsed) : left > 0 ? clock(left + 999) : "Any moment"}</T></>;
+  if (!m) {
+    return (
+      <View style={{ flex: 1, backgroundColor: D.bg, paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+        <StatusBar style="light" />
+        <View style={st.top}>{back}</View>
+        {err ? <T style={{ color: D.text, padding: 24, textAlign: "center" }}>{err}</T> : <Loading />}
+      </View>
+    );
   }
+
+  const s = m.score;
+  const done = !!s.winner || m.status !== "live";
+  const stage = m.format === "stb" ? "Super tie-breaker" : done ? FORMATS[m.format].label : s.game === "tb" ? `Set ${s.sets.length + 1} · tie-break` : `Set ${s.sets.length + 1}`;
 
   return (
     <View style={{ flex: 1, backgroundColor: D.bg }}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 28, gap: 18 }}>
-        {header}
-        <LiveBoard m={m} />
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <View style={st.card}>
-            <T style={st.cardL}>PLAYING TIME</T>
-            <T style={st.time}>{clock(playing(m, now))}</T>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 28, gap: 14 }}>
+        <View style={st.top}>
+          {back}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={st.meta} numberOfLines={1}>{m.court.name} · {stage}</T>
+            <T style={st.title} numberOfLines={1} accessibilityRole="header">{sideFirst(m, "A")} v {sideFirst(m, "B")}</T>
           </View>
-          <View style={[st.card, st.nowCard]}>
-            <T style={[st.cardL, { color: "#141414" }]}>{s.winner ? "RESULT" : "NOW"}</T>
-            {nowCard}
-            {s.winner && <T style={{ color: "#141414", fontFamily: F.bold, marginTop: 2 }}>{scoreLine(s.sets, s.winner)}</T>}
-          </View>
+          {m.status === "live"
+            ? <T style={st.clock} accessibilityLabel={`Live, playing time ${clock(playing(m, now))}`}>● {clock(playing(m, now))}</T>
+            : <T style={st.final}>{m.status === "finished" ? "FINAL" : "ENDED"}</T>}
         </View>
-        {m.type === "doubles" && !s.winner && m.status === "live" && (
-          <T style={{ color: D.mute, fontSize: 14 }}>Serving: <T style={{ color: D.text, fontFamily: F.bold }}>{[...m.teamA, ...m.teamB].find((p) => p.id === s.server)?.first}</T></T>
-        )}
-        <View style={{ gap: 4 }}>
-          <T style={st.cardL}>UMPIRE</T>
-          <T style={{ color: D.text, fontFamily: F.bold, fontSize: 16 }}>{m.umpire.first} {m.umpire.last}</T>
-        </View>
-        {m.status === "finished" && (
-          <T style={{ color: D.mute, fontSize: 14 }}>This result is on {sideFirst(m, "A")} and {sideFirst(m, "B")}'s records.</T>
-        )}
+
+        <CourtView m={m} now={now} height={Math.round(Math.min(560, Math.max(360, winH * 0.6)))} />
+
+        <GamesTable m={m} />
+        <T style={st.now} accessibilityLiveRegion="polite">{nowLine(m)}</T>
+
+        <T style={{ color: D.mute, fontSize: 14, textAlign: "center" }}>
+          Umpire: <T style={{ color: D.text, fontFamily: F.bold }}>{m.umpire.first} {m.umpire.last}</T>
+          {m.status === "finished" ? " · on the players' records" : ""}
+        </T>
       </ScrollView>
+    </View>
+  );
+}
+
+/** Full names with games per set; the set being played is highlighted in orange. */
+function GamesTable({ m }: { m: LiveMatch }) {
+  const s = m.score;
+  const cols = m.format === "stb"
+    ? [{ label: "POINTS", a: s.sets[0]?.[0] ?? s.points[0], b: s.sets[0]?.[1] ?? s.points[1], current: !s.winner && m.status === "live" }]
+    : setColumns(m).length ? setColumns(m) : s.sets.map((x, i) => ({ label: `S${i + 1}`, a: x[0], b: x[1], current: false }));
+  const row = (side: Side) => {
+    const i = side === "A" ? 0 : 1;
+    const people = side === "A" ? m.teamA : m.teamB;
+    return (
+      <View style={st.tRow} key={side}>
+        <View style={[st.bar, { backgroundColor: side === "A" ? C.o : D.mute2 }]} />
+        <T style={[st.tName, s.winner && s.winner !== side && { color: D.mute }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {people.map(fullName).join(" & ")}
+        </T>
+        {cols.map((c, k) => {
+          const v = i === 0 ? c.a : c.b, o = i === 0 ? c.b : c.a;
+          return <T key={k} style={[st.tCell, c.label === "POINTS" && { width: 64 }, c.current ? { color: C.o } : v < o ? { color: D.mute2, fontFamily: F.bold } : null]}>{v}</T>;
+        })}
+      </View>
+    );
+  };
+  return (
+    <View style={st.table}>
+      <View style={st.tRow}>
+        <T style={[st.tHead, { flex: 1, textAlign: "left", paddingLeft: 14 }]}>{m.format === "stb" ? "" : "GAMES"}</T>
+        {cols.map((c, k) => <T key={k} style={[st.tHead, c.label === "POINTS" && { width: 64 }]}>{c.label.replace(/^S(\d)$/, "SET $1")}</T>)}
+      </View>
+      {row("A")}
+      {row("B")}
     </View>
   );
 }
@@ -84,12 +115,15 @@ export default function Watch() {
 const st = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
   back: { width: 44, height: 44, borderRadius: 14, backgroundColor: D.card2, alignItems: "center", justifyContent: "center" },
-  meta: { flex: 1, color: D.mute, fontSize: 13 },
-  liveBadge: { backgroundColor: C.o, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
-  liveT: { color: "#141414", fontFamily: F.heavy, fontSize: 12 },
-  card: { flex: 1, backgroundColor: D.card, borderRadius: 18, padding: 14 },
-  nowCard: { backgroundColor: C.o },
-  cardL: { color: D.mute2, fontSize: 11, fontFamily: F.bold, letterSpacing: 0.9 },
-  time: { color: D.text, fontFamily: F.heavy, fontSize: 32, fontVariant: ["tabular-nums"] },
-  nowV: { color: "#141414", fontFamily: F.heavy, fontSize: 21, lineHeight: 25, paddingTop: 4 },
+  meta: { color: D.mute, fontSize: 12 },
+  title: { color: D.text, fontFamily: F.heavy, fontSize: 17 },
+  clock: { color: C.o, fontFamily: F.heavy, fontSize: 15, fontVariant: ["tabular-nums"] },
+  final: { color: D.mute, fontFamily: F.heavy, fontSize: 12, letterSpacing: 1 },
+  table: { backgroundColor: D.card, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, gap: 6 },
+  tRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tHead: { width: 48, textAlign: "center", color: D.mute2, fontSize: 11, fontFamily: F.bold, letterSpacing: 0.6 },
+  bar: { width: 4, height: 22, borderRadius: 2 },
+  tName: { flex: 1, color: D.text, fontFamily: F.heavy, fontSize: 17 },
+  tCell: { width: 48, textAlign: "center", color: D.text, fontFamily: F.heavy, fontSize: 22, fontVariant: ["tabular-nums"] },
+  now: { color: C.o, fontFamily: F.heavy, fontSize: 16, textAlign: "center" },
 });
