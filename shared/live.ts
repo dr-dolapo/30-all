@@ -170,6 +170,12 @@ export function serveOrder(teamA: string[], teamB: string[], firstServer: string
   return [firstServer, o, mine.find((x) => x !== firstServer)!, theirs.find((x) => x !== o)!];
 }
 
+/** Which half of their baseline the next serve comes from: the deuce (right-hand) court after an even
+ *  number of points in the game or tie-break, the advantage (left-hand) court after an odd number. */
+export function serveCourt(score: Pick<LiveScore, "points">): "deuce" | "ad" {
+  return (score.points[0] + score.points[1]) % 2 === 0 ? "deuce" : "ad";
+}
+
 /** Playing time in ms: from the start until now (or the end), leaving out breaks. */
 export function playingMs(startedAt: number, breaks: LiveBreak[], endedAt: number | null, now: number): number {
   const end = endedAt ?? now;

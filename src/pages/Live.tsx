@@ -1,7 +1,7 @@
 // LIVE on the web: watch matches an umpire is scoring in the phone app (designs S5 / LIVE tab).
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { BREAKS, clock, playingMs, type LiveBreak, type LiveScore } from "../../shared/live";
+import { BREAKS, clock, playingMs, serveCourt, type LiveBreak, type LiveScore } from "../../shared/live";
 import { FORMATS, scoreLine, type FormatKey, type Side } from "../../shared/rules";
 import { api, type PublicUser } from "../api";
 import { ClipboardText, Eye, Lock } from "../icons";
@@ -149,6 +149,79 @@ export function LiveListPage() {
   );
 }
 
+/** S3: the court from above. Side 1 (orange) at the top, the green ball where the next serve comes from,
+ *  and the points (or a break countdown, or the result) on the net. */
+function Court({ m, now }: { m: LiveMatch; now: number }) {
+  const s = m.score;
+  const live = m.status === "live" && !s.winner;
+  const br = live ? openBreak(m) : null;
+  const court = serveCourt(s);
+  // side 1 faces down the screen, so its right-hand (deuce) court is on the screen's left
+  const onLeft = (s.serverSide === "A") === (court === "deuce");
+  let overlay;
+  if (br) {
+    const plan = BREAKS[br.kind].seconds, elapsed = Math.max(0, now - br.start), left = plan ? plan * 1000 - elapsed : null;
+    overlay = <div className="lv-pill card"><small>{BREAKS[br.kind].label.toUpperCase()}</small><b className="cd">{left === null ? clock(elapsed) : left > 0 ? clock(left + 999) : "0:00"}</b></div>;
+  } else if (!live) {
+    overlay = (
+      <div className="lv-pill card"><small>{s.winner ? "FINAL" : "MATCH ENDED"}</small>
+        {s.winner && <b>{sideFirst(m, s.winner)} {team(m, s.winner).length > 1 ? "win" : "wins"}</b>}
+        {s.winner && <span>{scoreLine(s.sets, s.winner)}</span>}</div>
+    );
+  } else {
+    overlay = (
+      <div className="lv-pill" aria-label={`Points: ${sideFirst(m, "A")} ${s.labels[0]}, ${sideFirst(m, "B")} ${s.labels[1]}`}>
+        <span className="pa">{s.labels[0]}</span><span className="pb">{s.labels[1]}</span>
+      </div>
+    );
+  }
+  const tag = (side: Side) => (
+    <div className={"lv-tag " + (side === "A" ? "a" : "b")}>
+      <span>{sideFirst(m, side)}</span>{live && s.serverSide === side && <Ball size={20} />}
+    </div>
+  );
+  return (
+    <div className="lv-grass">
+      <div className="lv-court">
+        <i className="half" /><i className="sl l" /><i className="sl r" /><i className="svc t" /><i className="svc b" /><i className="ctr" /><i className="net" />
+        {tag("A")}{tag("B")}
+        {live && !br && (
+          <span className={"lv-serve " + (s.serverSide === "A" ? "top" : "bot") + (onLeft ? " left" : " right")}
+            role="img" aria-label={`${sideFirst(m, s.serverSide)} serving from the ${court} court`}><Ball size={24} /></span>
+        )}
+        <div className="lv-ov">{overlay}</div>
+      </div>
+    </div>
+  );
+}
+
+function GamesTable({ m }: { m: LiveMatch }) {
+  const s = m.score, done = !!s.winner || m.status !== "live";
+  const cols = m.format === "stb"
+    ? [{ label: "POINTS", a: s.sets[0]?.[0] ?? s.points[0], b: s.sets[0]?.[1] ?? s.points[1], current: !done }]
+    : [...s.sets.map((x, i) => ({ label: `SET ${i + 1}`, a: x[0], b: x[1], current: false })),
+       ...(!done ? [{ label: `SET ${s.sets.length + 1}`, a: s.games[0], b: s.games[1], current: true }] : [])];
+  const row = (side: Side) => {
+    const i = side === "A" ? 0 : 1;
+    return (
+      <div className="lv-trow" key={side}>
+        <i className={"bar " + (side === "A" ? "a" : "b")} />
+        <span className={"nm" + (s.winner && s.winner !== side ? " lost" : "")}>{team(m, side).map((p) => `${p.first} ${p.last}`).join(" & ")}</span>
+        {cols.map((c, k) => {
+          const v = i === 0 ? c.a : c.b, o = i === 0 ? c.b : c.a;
+          return <span key={k} className={"c" + (c.current ? " cur" : v < o ? " dim" : "") + (c.label === "POINTS" ? " wide" : "")}>{v}</span>;
+        })}
+      </div>
+    );
+  };
+  return (
+    <div className="lv-table">
+      <div className="lv-trow head"><span className="nm">{m.format === "stb" ? "" : "GAMES"}</span>{cols.map((c, k) => <span key={k} className={"c" + (c.label === "POINTS" ? " wide" : "")}>{c.label}</span>)}</div>
+      {row("A")}{row("B")}
+    </div>
+  );
+}
+
 export function LiveWatchPage() {
   const { id } = useParams();
   const [m, setM] = useState<LiveMatch | null>(null);
@@ -164,25 +237,20 @@ export function LiveWatchPage() {
   useWakeLock(m?.status === "live"); // the screen stays on while the match is live
   if (!m) return <div className="lv"><TopBar title="LIVE" back="/live" dark /><main>{err ? <p className="lv-empty">{err}</p> : <Loading />}</main></div>;
 
-  const s = m.score, br = m.status === "live" ? openBreak(m) : null;
-  let nowBody = <b className="lv-nowv">{nowLine(m)}</b>;
-  if (br) {
-    const plan = BREAKS[br.kind].seconds, elapsed = Math.max(0, now - br.start), left = plan ? plan * 1000 - elapsed : null;
-    nowBody = <><b className="lv-nowv">{BREAKS[br.kind].label}</b><b className="lv-nowv big">{left === null ? clock(elapsed) : left > 0 ? clock(left + 999) : "Any moment"}</b></>;
-  }
+  const s = m.score, done = !!s.winner || m.status !== "live";
+  const stage = m.format === "stb" ? "Super tie-breaker" : done ? FORMATS[m.format].label : s.game === "tb" ? `Set ${s.sets.length + 1} · tie-break` : `Set ${s.sets.length + 1}`;
   return (
     <div className="lv">
       <TopBar title={`${sideFirst(m, "A")} v ${sideFirst(m, "B")}`} back="/live" dark
-        right={m.status === "live" ? <span className="lv-badge">LIVE</span> : <span className="lv-final">{m.status === "finished" ? "FINAL" : "ENDED"}</span>} />
-      <main>
-        <p className="lv-sub">{m.court.name} · {FORMATS[m.format].label}{m.type === "doubles" ? " · Doubles" : ""}</p>
-        <Board m={m} />
-        <div className="lv-pair">
-          <div className="lv-tile"><small>PLAYING TIME</small><b className="lv-time">{clock(playingMs(m.startedAt, m.breaks, m.endedAt, now))}</b></div>
-          <div className="lv-tile now" aria-live="polite"><small>{s.winner ? "RESULT" : "NOW"}</small>{nowBody}{s.winner && <span>{scoreLine(s.sets, s.winner)}</span>}</div>
-        </div>
-        <p className="lv-sub">Umpire: <b>{m.umpire.first} {m.umpire.last}</b></p>
-        {m.status === "finished" && <p className="lv-sub">This result is on the players' records.</p>}
+        right={m.status === "live"
+          ? <span className="lv-clock">● {clock(playingMs(m.startedAt, m.breaks, m.endedAt, now))}</span>
+          : <span className="lv-final">{m.status === "finished" ? "FINAL" : "ENDED"}</span>} />
+      <main className="lv-watch">
+        <p className="lv-sub">{m.court.name} · {stage}{m.type === "doubles" ? " · Doubles" : ""}</p>
+        <Court m={m} now={now} />
+        <GamesTable m={m} />
+        <p className="lv-nowline" aria-live="polite">{nowLine(m)}</p>
+        <p className="lv-sub center">Umpire: <b>{m.umpire.first} {m.umpire.last}</b>{m.status === "finished" ? " · on the players' records" : ""}</p>
       </main>
     </div>
   );
