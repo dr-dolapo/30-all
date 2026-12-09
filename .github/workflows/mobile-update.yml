@@ -16,9 +16,10 @@ on:
           - preview
           - production
       message:
-        description: What changed (shown on expo.dev)
+        description: "What changed (shown on expo.dev). Optional: leave empty to use the latest change's title"
         type: string
-        required: true
+        required: false
+        default: ""
 
 jobs:
   update:
@@ -39,6 +40,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 20 # enough history to find the latest change's title (merge commits are skipped)
 
       - uses: actions/setup-node@v6
         with:
@@ -58,4 +61,9 @@ jobs:
       - name: Publish the update
         env:
           MESSAGE: ${{ inputs.message }}
-        run: eas update --channel ${{ inputs.channel }} --environment ${{ inputs.channel }} --message "$MESSAGE" --non-interactive
+        run: |
+          if [ -z "$MESSAGE" ]; then
+            MESSAGE="$(git log -1 --no-merges --pretty=%s)"
+            echo "No message given, using the latest change: $MESSAGE"
+          fi
+          eas update --channel ${{ inputs.channel }} --environment ${{ inputs.channel }} --message "$MESSAGE" --non-interactive
