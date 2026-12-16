@@ -198,6 +198,16 @@ profile.post("/courts", requireUser({ allowOnboarding: true }), async (c) => {
   const id = newId();
   await c.env.DB.prepare("INSERT INTO courts (id,name,state,area,address,status,submitted_by,created_at) VALUES (?,?,?,?,?,'pending',?,?)")
     .bind(id, name, state, address, address, u.id, now()).run();
+
+  // Tell the admins straight away (inbox + email), so the player isn't left with a Pending court for long.
+  // The email goes out in the background; it never slows down or fails the submission.
+  const { results: admins } = await c.env.DB.prepare("SELECT id FROM users WHERE is_admin = 1 AND status = 'active' AND id != ?").bind(u.id).all<{ id: string }>();
+  const who = `${u.first_name} ${u.last_name} (${u.pid})${u.status === "onboarding" ? ", a new member still finishing sign-up," : ""}`;
+  await notify(c.env, (p) => c.executionCtx.waitUntil(p), admins.map((a) => a.id),
+    `${who} submitted a new court for approval: ${name}, ${address} (${state}). It shows as Pending on their profile until an admin approves, rejects or merges it. Review it in Admin → Courts: ${c.env.APP_URL}/admin`,
+    { subject: `New court to approve: ${name}` },
+  ).catch((e) => console.error("court submission notify failed", e));
+
   return c.json({ id, name, state, area: address, address, status: "pending" });
 });
 
